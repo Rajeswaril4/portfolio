@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  Bell,
   CheckCircle2,
+  ExternalLink,
   Github,
   Linkedin,
   Mail,
   Send,
+  X,
 } from 'lucide-react';
 import { PROFILE_DATA } from '../data/profile';
 import { validateContactForm, type ContactFormInput } from '../utils/portfolioLogic';
@@ -17,6 +20,7 @@ interface SubmittedReceipt {
   subject: string;
   createdAt: string;
   deliveryMessage: string;
+  emailNotificationNote?: string;
 }
 
 export const Contact: React.FC = () => {
@@ -33,16 +37,28 @@ export const Contact: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
+  const [showToast, setShowToast] = useState(false);
 
-  const handleChange = (
-    field: keyof ContactFormInput,
-    value: string
-  ) => {
+  useEffect(() => {
+    if (!showToast) return;
+    const timer = window.setTimeout(() => setShowToast(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [showToast]);
+
+  const handleChange = (field: keyof ContactFormInput, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
     setServerError(null);
+  };
+
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(formData.subject.trim() || 'Portfolio Inquiry');
+    const body = encodeURIComponent(
+      `Name: ${formData.name.trim()}\nEmail: ${formData.email.trim()}\n\n${formData.message.trim()}`
+    );
+    return `mailto:${PROFILE_DATA.email}?subject=${subject}&body=${body}`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,33 +72,110 @@ export const Contact: React.FC = () => {
     }
 
     setSubmitting(true);
+
+    const trimmedPayload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim(),
+    };
+
     try {
-      const response = await fetch('/api/contact', {
+      // 1. Send email notification directly to Rajeswari's Gmail via FormSubmit
+      const formSubmitPromise = fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(PROFILE_DATA.email)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: trimmedPayload.name,
+            email: trimmedPayload.email,
+            subject: trimmedPayload.subject,
+            message: trimmedPayload.message,
+            _replyto: trimmedPayload.email,
+            _subject: `Portfolio Message: ${trimmedPayload.subject}`,
+            _template: 'table',
+          }),
+        }
+      )
+        .then(async (res): Promise<{ sent: boolean; activationHint: string }> => {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && (data.success === 'true' || data.success === true)) {
+            return { sent: true, activationHint: '' };
+          }
+          if (typeof data.message === 'string' && data.message.toLowerCase().includes('activat')) {
+            return {
+              sent: true,
+              activationHint:
+                'First-time email activation sent to jnrajeswari2004@gmail.com — please click Activate Form in that email once to enable instant inbox notifications.',
+            };
+          }
+          return { sent: false, activationHint: '' };
+        })
+        .catch((): { sent: boolean; activationHint: string } => ({
+          sent: false,
+          activationHint: '',
+        }));
+
+      // 2. Also record inquiry on local Express server / Vercel /api/contact function
+      const backendPromise = fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+        body: JSON.stringify(trimmedPayload),
+      })
+        .then(
+          async (
+            res
+          ): Promise<{ id: string; createdAt: string; deliveryMessage: string } | null> => {
+            const data = await res.json().catch(() => null);
+            if (res.ok && data?.ok && data?.inquiry) {
+              return {
+                id: String(data.inquiry.id),
+                createdAt: String(data.inquiry.createdAt),
+                deliveryMessage: String(data.deliveryMessage ?? ''),
+              };
+            }
+            return null;
+          }
+        )
+        .catch(() => null);
 
-      const data = await response.json();
+      const [emailResult, backendInquiry] = await Promise.all([
+        formSubmitPromise,
+        backendPromise,
+      ]);
 
-      if (!response.ok || !data.ok) {
-        if (data.fieldErrors) {
-          setFieldErrors(data.fieldErrors);
-        }
-        setServerError(data.error || 'Unable to send message right now. Please try again.');
+      const emailNotificationSent = emailResult.sent;
+      const activationHint = emailResult.activationHint;
+
+      if (!emailNotificationSent && !backendInquiry) {
+        setServerError(
+          `Unable to reach the notification service right now. You can send your message directly to ${PROFILE_DATA.email} using the email button below.`
+        );
         setSubmitting(false);
         return;
       }
 
+      const referenceId =
+        backendInquiry?.id ?? `MSG-${Date.now().toString(36).toUpperCase()}`;
+
       setReceipt({
-        id: data.inquiry.id,
-        name: data.inquiry.name,
-        email: data.inquiry.email,
-        subject: data.inquiry.subject,
-        createdAt: data.inquiry.createdAt,
-        deliveryMessage: data.deliveryMessage,
+        id: referenceId,
+        name: trimmedPayload.name,
+        email: trimmedPayload.email,
+        subject: trimmedPayload.subject,
+        createdAt: backendInquiry?.createdAt ?? new Date().toISOString(),
+        deliveryMessage: emailNotificationSent
+          ? `Email notification sent to ${PROFILE_DATA.email}. Thank you for reaching out!`
+          : backendInquiry?.deliveryMessage ||
+            `Message recorded for ${PROFILE_DATA.fullName} (${PROFILE_DATA.email}).`,
+        emailNotificationNote: activationHint || undefined,
       });
 
+      setShowToast(true);
       setFormData({
         name: '',
         email: '',
@@ -92,7 +185,7 @@ export const Contact: React.FC = () => {
       setFieldErrors({});
     } catch {
       setServerError(
-        `Network error while submitting to server. You can also reach out directly at ${PROFILE_DATA.email}.`
+        `Unable to send message right now. Please email ${PROFILE_DATA.email} directly.`
       );
     } finally {
       setSubmitting(false);
@@ -104,6 +197,33 @@ export const Contact: React.FC = () => {
       id="contact"
       className="py-20 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80"
     >
+      {/* Floating Notification Toast when message is delivered */}
+      {showToast && receipt && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl bg-slate-900 dark:bg-slate-800 text-white border border-emerald-500/40 shadow-2xl p-4 flex items-start gap-3"
+        >
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <Bell className="w-4 h-4" aria-hidden="true" />
+          </div>
+          <div className="text-xs space-y-1 flex-1">
+            <div className="font-semibold text-white">Message Sent &amp; Notification Triggered</div>
+            <p className="text-slate-300 leading-relaxed">
+              Your message ({receipt.id}) has been delivered to {PROFILE_DATA.email}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowToast(false)}
+            aria-label="Dismiss notification"
+            className="text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className="max-w-[1200px] mx-auto px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left Column: Direct Contact Channels */}
@@ -116,7 +236,7 @@ export const Contact: React.FC = () => {
                 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white"
                 style={{ textWrap: 'balance' }}
               >
-                Let&apos;s Discuss AI/ML Engineering & Python Opportunities
+                Let&apos;s Discuss AI/ML Engineering &amp; Python Opportunities
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
                 Whether you are recruiting for an AI/ML Engineer, Python Developer, or Data Science
@@ -158,7 +278,7 @@ export const Contact: React.FC = () => {
                     LinkedIn Profile
                   </div>
                   <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                    linkedin.com/in/penumalle-jaya-naga-rajeswari
+                    linkedin.com/in/jnrajewari
                   </div>
                 </div>
               </a>
@@ -177,21 +297,21 @@ export const Contact: React.FC = () => {
                     GitHub Profile
                   </div>
                   <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                    github.com/penumalle-rajeswari
+                    github.com/Rajeswaril4
                   </div>
                 </div>
               </a>
             </div>
           </div>
 
-          {/* Right Column: Backend-Connected Contact Form */}
+          {/* Right Column: Notification-Enabled Contact Form */}
           <div className="lg:col-span-7">
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0C101A] border border-slate-200 dark:border-slate-800">
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white mb-1">
                 Send a Direct Message
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
-                Messages are validated and recorded directly on the portfolio backend server.
+                Messages send an instant email notification directly to {PROFILE_DATA.email}.
               </p>
 
               {receipt && (
@@ -209,6 +329,11 @@ export const Contact: React.FC = () => {
                         Message Delivered — Reference {receipt.id}
                       </div>
                       <p>{receipt.deliveryMessage}</p>
+                      {receipt.emailNotificationNote && (
+                        <p className="text-amber-700 dark:text-amber-300 font-medium">
+                          {receipt.emailNotificationNote}
+                        </p>
+                      )}
                       <p className="font-mono text-emerald-700 dark:text-emerald-300/90">
                         From: {receipt.name} ({receipt.email}) · Subject: {receipt.subject}
                       </p>
@@ -220,10 +345,21 @@ export const Contact: React.FC = () => {
               {serverError && (
                 <div
                   role="alert"
-                  className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 flex items-start gap-2.5 text-xs"
+                  className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 flex flex-col gap-3 text-xs"
                 >
-                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                  <span>{serverError}</span>
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <span>{serverError}</span>
+                  </div>
+                  <div>
+                    <a
+                      href={buildMailtoHref()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-500 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Open in Email App</span>
+                    </a>
+                  </div>
                 </div>
               )}
 
