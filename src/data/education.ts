@@ -29,8 +29,8 @@ export const EDUCATION_DATA: EducationItem[] = [
     boardOrUniversity: 'Bonam Venkata Chalamayya Engineering College, JNTUK',
     duration: '2023 - 2026',
     status: 'Pursuing (2023 - 2026)',
-    scoreSummary: 'Current CGPA: 8.22',
-    scoreLabel: 'Current CGPA',
+    scoreSummary: 'CGPA: 8.22',
+    scoreLabel: 'CGPA',
     scoreValue: '8.22',
     description:
       'Bachelor of Technology in Computer Science and Engineering with advanced specialization in Artificial Intelligence, Machine Learning, Data Structures, and Software Architecture.',

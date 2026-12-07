@@ -38,14 +38,7 @@ export const SKILLS_DATA: SkillCategoryGroup[] = [
         appliedContext:
           'Responsive Flexbox and Grid layouts, dark/light theme systems, and modern utility-first styling.',
       },
-      {
-        name: 'React.js',
-        shortLabel: 'REACT JS',
-        featured: true,
-        proficiencyLabel: 'Production Ready',
-       appliedContext:
-          'Component-driven SPA architecture, React Hooks, state management, and interactive AI/ML web interfaces.',
-      },
+
     ],
   },
   {
@@ -63,22 +56,7 @@ export const SKILLS_DATA: SkillCategoryGroup[] = [
         appliedContext:
           'Version control, branching workflows, collaborative code reviews, and documented project repositories.',
       },
-      {
-        name: 'Node.js',
-        shortLabel: 'NODE JS',
-        featured: true,
-        proficiencyLabel: 'Production Ready',
-        appliedContext:
-          'Asynchronous runtime environments, full-stack tooling, and scalable REST server microservices.',
-      },
-      {
-        name: 'MongoDB',
-        shortLabel: 'MONGODB',
-        featured: true,
-        proficiencyLabel: 'Production Ready',
-        appliedContext:
-          'NoSQL document store for flexible JSON schemas, unstructured metadata logging, and scalable application backends.',
-      },
+
       {
         name: 'Flask',
         shortLabel: 'FLASK',

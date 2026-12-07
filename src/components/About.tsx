@@ -37,7 +37,7 @@ export const About: React.FC = () => {
                 {PROFILE_DATA.degree}
               </h3>
               <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5">
-                BVCE, Odalarevu (2023 - 2026) · <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold">Current CGPA: 8.22</span>
+                BVCE, Odalarevu (2023 - 2026) · <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold">CGPA: 8.22</span>
               </p>
             </div>
           </div>

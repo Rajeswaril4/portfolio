@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Download, Github, Globe2, Linkedin, Mail, Sparkles, User, X } from 'lucide-react';
+import { ArrowRight, Download, Github, Linkedin, Mail, Sparkles } from 'lucide-react';
 import Globe from '@/components/ui/3d-orb';
 import { PROFILE_DATA } from '../data/profile';
 import { getNextRoleIndex } from '../utils/portfolioLogic';
@@ -11,8 +11,6 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ customProfileImage }) => {
   const [roleIndex, setRoleIndex] = useState(0);
   const [imgError, setImgError] = useState(false);
-  const [showcaseMode, setShowcaseMode] = useState<'portrait' | 'orb'>('portrait');
-  const [fullscreenOrbOpen, setFullscreenOrbOpen] = useState(false);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -21,37 +19,28 @@ export const Hero: React.FC<HeroProps> = ({ customProfileImage }) => {
     return () => window.clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setFullscreenOrbOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   const currentRole = PROFILE_DATA.cyclingRoles[roleIndex];
   const activePortrait = customProfileImage || PROFILE_DATA.profileImageUrl;
 
   useEffect(() => {
     setImgError(false);
-  }, [activePortrait, showcaseMode]);
+  }, [activePortrait]);
 
   return (
     <section
       id="home"
       className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-200/80 dark:border-slate-800/80"
     >
-      {/* Interactive 3D Orb Ambient Background Layer */}
-      {showcaseMode === 'portrait' && !fullscreenOrbOpen && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-20 dark:opacity-35"
-        >
+      {/* Full-Cover 3D Orb Background Layer */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <div className="w-full h-full opacity-30 dark:opacity-45">
           <Globe className="w-full h-full" interactiveHint={false} />
         </div>
-      )}
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-50/85 via-slate-50/55 to-slate-50/30 dark:from-[#07090E]/85 dark:via-[#07090E]/50 dark:to-[#07090E]/25" />
+      </div>
 
       <div className="relative z-10 max-w-[1200px] mx-auto px-6">
         {/* Split-Screen Hero Grid (items-stretch for balanced columns) */}
@@ -63,7 +52,7 @@ export const Hero: React.FC<HeroProps> = ({ customProfileImage }) => {
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400 mb-4">
                 <span>{PROFILE_DATA.degree}</span>
                 <span aria-hidden="true">·</span>
-                <span>Available for AI/ML & Python Engineering Roles</span>
+                <span>Available for AI/ML &amp; Python Engineering Roles</span>
               </div>
 
               {/* Primary Name Headline */}
@@ -114,15 +103,6 @@ export const Hero: React.FC<HeroProps> = ({ customProfileImage }) => {
                   <Download className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   <span>Download Resume</span>
                 </a>
-
-                <button
-                  type="button"
-                  onClick={() => setFullscreenOrbOpen(true)}
-                  className="inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                >
-                  <Globe2 className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <span>Explore 3D Orb</span>
-                </button>
               </div>
 
               {/* Social Media Links & Direct Contact */}
@@ -167,81 +147,37 @@ export const Hero: React.FC<HeroProps> = ({ customProfileImage }) => {
             </div>
           </div>
 
-          {/* Right Column: Editorial Portrait & Interactive 3D Orb Switcher */}
+          {/* Right Column: Clean Editorial Profile Portrait */}
           <div className="lg:col-span-5 flex flex-col">
-            <div className="relative w-full flex-1 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 flex flex-col justify-end min-h-[380px] lg:min-h-full">
-              {/* Segmented View Switcher on Top-Right of Card */}
-              <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-700/80">
-                <button
-                  type="button"
-                  onClick={() => setShowcaseMode('portrait')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    showcaseMode === 'portrait'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <User className="w-3 h-3" aria-hidden="true" />
-                  <span>Profile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowcaseMode('orb')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    showcaseMode === 'orb'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <Globe2 className="w-3 h-3" aria-hidden="true" />
-                  <span>3D Orb View</span>
-                </button>
-              </div>
-
-              {showcaseMode === 'portrait' ? (
-                <>
-                  {!imgError ? (
-                    <img
-                      src={activePortrait}
-                      alt={`${PROFILE_DATA.fullName} — ${PROFILE_DATA.headlineRole}`}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                      className="w-full h-full object-cover object-center"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white">
-                      <Sparkles className="w-10 h-10 text-blue-400 mb-3" aria-hidden="true" />
-                      <p className="font-display text-lg font-semibold">{PROFILE_DATA.fullName}</p>
-                      <p className="text-xs text-slate-300 mt-1">{PROFILE_DATA.headlineRole}</p>
-                    </div>
-                  )}
-
-                  {/* Measured Contrast Scrim Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-6 pointer-events-none">
-                    <p className="text-xs font-mono text-blue-300 tracking-wide">
-                      {PROFILE_DATA.headlineRole}
-                    </p>
-                    <p className="font-display text-lg font-semibold text-white mt-0.5">
-                      {PROFILE_DATA.fullName}
-                    </p>
-                    <p className="text-xs text-slate-300 mt-1">
-                      Python · Machine Learning · LLM & RAG Architectures · Data Science
-                    </p>
-                  </div>
-                </>
+            <div className="relative w-full flex-1 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 flex flex-col justify-end min-h-[380px] lg:min-h-full shadow-lg">
+              {!imgError ? (
+                <img
+                  src={activePortrait}
+                  alt={`${PROFILE_DATA.fullName} — ${PROFILE_DATA.headlineRole}`}
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgError(true)}
+                  className="w-full h-full object-cover object-center"
+                />
               ) : (
-                <div className="relative w-full h-full min-h-[380px] flex-1 bg-[#05070D]">
-                  <Globe className="absolute inset-0 w-full h-full" interactiveHint={false} />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-5 pointer-events-none">
-                    <p className="text-xs font-mono text-blue-300">
-                      Interactive Three.js Neural Globe
-                    </p>
-                    <p className="text-xs text-slate-300 mt-0.5">
-                      Drag on the canvas to rotate · Atmospheric GLSL shader &amp; dynamic color states
-                    </p>
-                  </div>
+                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white">
+                  <Sparkles className="w-10 h-10 text-blue-400 mb-3" aria-hidden="true" />
+                  <p className="font-display text-lg font-semibold">{PROFILE_DATA.fullName}</p>
+                  <p className="text-xs text-slate-300 mt-1">{PROFILE_DATA.headlineRole}</p>
                 </div>
               )}
+
+              {/* Measured Contrast Scrim Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-6 pointer-events-none">
+                <p className="text-xs font-mono text-blue-300 tracking-wide">
+                  {PROFILE_DATA.headlineRole}
+                </p>
+                <p className="font-display text-lg font-semibold text-white mt-0.5">
+                  {PROFILE_DATA.fullName}
+                </p>
+                <p className="text-xs text-slate-300 mt-1">
+                  Python · Machine Learning · LLM &amp; RAG Architectures · Data Science
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -266,35 +202,6 @@ export const Hero: React.FC<HeroProps> = ({ customProfileImage }) => {
           ))}
         </div>
       </div>
-
-      {/* Fullscreen Interactive 3D Orb Modal (DemoOne Experience) */}
-      {fullscreenOrbOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Interactive 3D Orb Fullscreen Explorer"
-          className="fixed inset-0 z-50 bg-black overflow-hidden"
-        >
-          <Globe className="fixed top-0 left-0 w-full h-full z-0" interactiveHint={true} />
-
-          {/* Unified Bottom Control Dock (Zero Viewport Occlusion per Three.js guidelines) */}
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-4 px-5 py-3 rounded-xl bg-slate-900/95 border border-slate-700 text-white shadow-2xl">
-            <div className="text-xs">
-              <span className="font-display font-semibold">{PROFILE_DATA.fullName}</span>
-              <span className="mx-2 text-slate-500">·</span>
-              <span className="font-mono text-blue-400">Interactive 3D Orb</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setFullscreenOrbOpen(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Return to Portfolio</span>
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 };
